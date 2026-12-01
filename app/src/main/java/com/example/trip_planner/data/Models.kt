@@ -3,16 +3,21 @@ package com.example.trip_planner.data
 import java.time.LocalDate
 import java.time.LocalTime
 
-enum class TravelMode { WALK, BIKE, CAR, TRANSIT}
+enum class TravelMode (val label:String){
+    PIESZO("Pieszo"),
+    ROWER("Rower"),
+    SAMOCHOD("Samochód"),
+    KOMUNIKACJA_MIEJSKA("Komunikacja Miejska")
+}
 
 enum class Category (val label: String, val defaultVisitMinutes: Int){
-    MUSEUM("Museums", 90),
-    LANDMARK("Landmarks", 30),
-    CHURCH("Churches",30),
-    PARK("Parks",45),
-    VIEWPOINT("Viewpoints", 20),
-    CAFE("Cafes", 30),
-    RESTAURANT("Restaurants", 60),
+    MUZEA("Muzea", 90),
+    PUNKT_ORIENTACYJNY("Punkty orientacyjne", 30),
+    KOSCIOL("Kościoły",30),
+    PARKI("Parki",45),
+    PUNKT_WIDOKOWY("Punkty widokowe", 20),
+    KAWIARNIA("Kawiarnie", 30),
+    RESTAURACJA("Restauracje", 60),
 }
 
 data class GeoPoint(val lat: Double, val lng: Double)
