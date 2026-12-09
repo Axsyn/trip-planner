@@ -1,6 +1,5 @@
 package com.example.trip_planner.ui.setup
 
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,158 +30,155 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trip_planner.data.Category
 import com.example.trip_planner.data.TravelMode
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import androidx.compose.material3.AlertDialog
-import java.time.Instant
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun SetupScreen(modifier: Modifier = Modifier) {
-    var city by remember { mutableStateOf("") }
-    var startLocation by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf(TravelMode.PIESZO) }
-    var categories  by remember { mutableStateOf(emptySet<Category>())}
-    var date by remember { mutableStateOf(LocalDate.now().plusDays(1))}
-    var startTime by remember {mutableStateOf(LocalTime.of(9,0))}
-    var endTime by remember {mutableStateOf(LocalTime.of(18,0))}
+fun SetupScreen(
+    modifier: Modifier = Modifier,
+    viewModel: SetupViewModel = viewModel(),
+) {
+    // Dane formularza – z ViewModelu (przeżyją obrót ekranu)
+    val form by viewModel.form.collectAsStateWithLifecycle()
 
+    // Czy okienka są otwarte – to sprawa samego ekranu, więc zostaje tutaj
     var showDatePicker by remember { mutableStateOf(false) }
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
-
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Zaplanuj swoją wycieczkę", style = MaterialTheme.typography.headlineLarge, modifier= Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            "Zaplanuj swój dzień",
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
-        Text("Wybiez datę",style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = form.city,
+            onValueChange = viewModel::onCityChange,
+            label = { Text("Miasto lub region") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = form.startLocation,
+            onValueChange = viewModel::onStartLocationChange,
+            label = { Text("Punkt startowy (np. hotel)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text("Kiedy?", style = MaterialTheme.typography.titleMedium)
 
         OutlinedButton(
-            onClick = {showDatePicker = true},
-            modifier = Modifier.fillMaxWidth()
+            onClick = { showDatePicker = true },
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")))
+            Text(form.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")))
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)){
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(
-                onClick={ showStartPicker = true},
-                modifier = Modifier.weight(1f)
+                onClick = { showStartPicker = true },
+                modifier = Modifier.weight(1f),
             ) {
-                Text("Od ${startTime.format(DateTimeFormatter.ofPattern("HH:mm"))}")
+                Text("Od ${form.startTime.format(DateTimeFormatter.ofPattern("HH:mm"))}")
             }
             OutlinedButton(
-                onClick= { showEndPicker = true},
-                modifier = Modifier.weight(1f)
+                onClick = { showEndPicker = true },
+                modifier = Modifier.weight(1f),
             ) {
-                Text("Do ${endTime.format(DateTimeFormatter.ofPattern("HH:mm"))}")
+                Text("Do ${form.endTime.format(DateTimeFormatter.ofPattern("HH:mm"))}")
             }
-
         }
 
-
-
-        OutlinedTextField(
-            value = city,
-            onValueChange = { city = it},
-            label = {Text("Miasto lub region")},
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = city,
-            onValueChange ={ startLocation = it },
-            label = {Text("Punkt startowy np: Twój hotel")},
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-
-        )
-
-        Text("Tryb transportu",style = MaterialTheme.typography.titleMedium)
+        Text("Jak się poruszasz?", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TravelMode.entries.forEach { m ->
                 FilterChip(
-                    selected = mode == m,
-                    onClick = { mode = m },
-                    label = { Text(m.label) }
+                    selected = form.mode == m,
+                    onClick = { viewModel.onModeSelect(m) },
+                    label = { Text(m.label) },
                 )
             }
         }
 
-        Text("Jakie miejsca planujesz odwiedzić?",style = MaterialTheme.typography.titleMedium)
+        Text("Jakie miejsca planujesz odwiedzić?", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Category.entries.forEach { c ->
                 FilterChip(
-                    selected = c in categories,
-                    onClick = {
-                        categories = if (c in categories) categories - c else categories + c
-                    },
+                    selected = c in form.categories,
+                    onClick = { viewModel.onCategoryToggle(c) },
                     label = { Text(c.label) },
                 )
             }
         }
 
         Button(
-            onClick = { /*totopóźniej*/ },
-            enabled = city.isNotBlank() && startLocation.isNotBlank()&& categories.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
+            onClick = viewModel::onPlanClick,
+            enabled = form.isValid,
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Zaplanuj swoją podróż")
         }
     }
 
-    if(showDatePicker){
+    if (showDatePicker) {
         DateDialog(
-            initial = date,
-            onDismiss = {showDatePicker = false},
-            onConfirm = {picked ->
-                date = picked
+            initial = form.date,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { picked ->
+                viewModel.onDateChange(picked)
                 showDatePicker = false
-            }
+            },
         )
     }
-    if(showStartPicker){
+
+    if (showStartPicker) {
         TimeDialog(
             title = "Godzina rozpoczęcia",
-            initial = startTime,
-            onDismiss = {showStartPicker = false},
-            onConfirm = {picked ->
-                startTime = picked
+            initial = form.startTime,
+            onDismiss = { showStartPicker = false },
+            onConfirm = { picked ->
+                viewModel.onStartTimeChange(picked)
                 showStartPicker = false
-            }
+            },
         )
     }
 
-    if(showEndPicker){
+    if (showEndPicker) {
         TimeDialog(
             title = "Godzina zakończenia",
-            initial = endTime,
-            onDismiss = {showEndPicker = false},
-            onConfirm = {picked ->
-                endTime = picked
+            initial = form.endTime,
+            onDismiss = { showEndPicker = false },
+            onConfirm = { picked ->
+                viewModel.onEndTimeChange(picked)
                 showEndPicker = false
-            }
+            },
         )
-
     }
-
-
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateDialog(
@@ -242,4 +238,3 @@ private fun TimeDialog(
         },
     )
 }
-
